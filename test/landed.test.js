@@ -98,10 +98,16 @@ test('a commit in a fork does not count', () => {
 test('a pull request replaced by a merged one is not counted twice', () => {
   const pull = closed('o/r', 7, [
     closedBy(commit('o/r', 'me', 'rework\n\nCloses #7', {
-      others: [{ number: 8, merged: true, repository: { nameWithOwner: 'o/r' } }],
+      others: [{ number: 8, merged: true, author: { login: 'me' }, repository: { nameWithOwner: 'o/r' } }],
     })),
   ]);
   assert.equal(landingCommit(pull, 'me'), null);
+});
+
+test("someone else's merged pull request holding the commit does not hide it", () => {
+  const others = ['them', null].map((login) => ({ number: 8, merged: true, author: login && { login }, repository: { nameWithOwner: 'o/r' } }));
+  const pull = closed('o/r', 7, [closedBy(commit('o/r', 'me', 'Closes #7', { others }))]);
+  assert.equal(landingCommit(pull, 'me').oid, 'c1');
 });
 
 test('one commit closing two pull requests counts once', () => {

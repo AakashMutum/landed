@@ -23,9 +23,10 @@ export function landingCommit(pull, login) {
     if (!commit || !same(commit.repository.nameWithOwner, repo)) continue;
     // Someone else's commit can close your pull request too. That is not your code.
     if (!commit.authors.nodes.some((a) => same(a.user?.login, login))) continue;
-    // The commit came in through another pull request, which is counted already.
+    // The commit came in through another pull request of yours, which is counted already.
+    // Other people's can hold it too, when they merge main into a side branch.
     const others = commit.associatedPullRequests.nodes;
-    if (others.some((p) => p.merged && !(p.number === pull.number && same(p.repository.nameWithOwner, repo)))) continue;
+    if (others.some((p) => p.merged && same(p.author?.login, login) && !(p.number === pull.number && same(p.repository.nameWithOwner, repo)))) continue;
     return commit;
   }
   return null;

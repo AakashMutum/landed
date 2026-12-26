@@ -6,7 +6,7 @@ const COMMIT = `
   oid message
   repository { nameWithOwner }
   authors(first: 10) { nodes { user { login } } }
-  associatedPullRequests(first: 5) { nodes { number merged repository { nameWithOwner } } }`;
+  associatedPullRequests(first: 5) { nodes { number merged author { login } repository { nameWithOwner } } }`;
 
 const MERGED = `query ($login: String!, $after: String, $size: Int!) {
   user(login: $login) {
