@@ -28,7 +28,8 @@ const closed = (repo, number, events) => ({
   mergedAt: null,
   closedAt: '2026-12-01T00:00:00Z',
   repository: repository(repo),
-  timelineItems: { nodes: events },
+  closings: { nodes: events.filter((e) => e.__typename === 'ClosedEvent') },
+  mentions: { nodes: events.filter((e) => e.__typename === 'ReferencedEvent') },
 });
 
 const merged = (repo, number, { stars, date = '2026-11-01T00:00:00Z' } = {}) => ({
@@ -76,6 +77,14 @@ test('a commit that names the pull request as its own source counts', () => {
     const pull = closed('o/r', 7, [mentionedIn(commit('o/r', 'me', `fix\n\n${line}\nReviewed-By: x`))]);
     assert.equal(landingCommit(pull, 'me')?.oid, 'c1', line);
   }
+});
+
+test('later mentions do not hide the commit that closed the pull request', () => {
+  const pull = closed('apache/spark', 60667, [
+    closedBy(commit('apache/spark', 'me', 'Closes #60667 from me/fix.', { oid: 'landed' })),
+    ...Array.from({ length: 30 }, (_, i) => mentionedIn(commit('apache/spark', 'me', 'Follow-up of #60667', { oid: `later${i}` }))),
+  ]);
+  assert.equal(landingCommit(pull, 'me').oid, 'landed');
 });
 
 test('a commit in a fork does not count', () => {

@@ -12,7 +12,8 @@ function namesPull(message, repo, number) {
 // The commit that carried a closed pull request into the project, or null.
 export function landingCommit(pull, login) {
   const repo = pull.repository.nameWithOwner;
-  for (const event of pull.timelineItems?.nodes ?? []) {
+  // Node.js closes pull requests by hand, so there only a mention leads to the commit.
+  for (const event of [...pull.closings.nodes, ...pull.mentions.nodes]) {
     let commit = null;
     if (event.__typename === 'ClosedEvent' && event.closer?.__typename === 'Commit') {
       commit = event.closer;

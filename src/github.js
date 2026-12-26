@@ -17,18 +17,18 @@ const MERGED = `query ($login: String!, $after: String, $size: Int!) {
   }
 }`;
 
+// Closings are asked for on their own, or a busy pull request's later mentions push them out.
 const CLOSED = `query ($login: String!, $after: String, $size: Int!) {
   user(login: $login) {
     pullRequests(first: $size, after: $after, states: CLOSED) {
       pageInfo { hasNextPage endCursor }
       nodes {
         ${PULL}
-        timelineItems(last: 20, itemTypes: [CLOSED_EVENT, REFERENCED_EVENT]) {
-          nodes {
-            __typename
-            ... on ClosedEvent { closer { __typename ... on Commit { ${COMMIT} } } }
-            ... on ReferencedEvent { commit { ${COMMIT} } }
-          }
+        closings: timelineItems(last: 5, itemTypes: [CLOSED_EVENT]) {
+          nodes { __typename ... on ClosedEvent { closer { __typename ... on Commit { ${COMMIT} } } } }
+        }
+        mentions: timelineItems(last: 20, itemTypes: [REFERENCED_EVENT]) {
+          nodes { __typename ... on ReferencedEvent { commit { ${COMMIT} } } }
         }
       }
     }
