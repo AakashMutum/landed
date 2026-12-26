@@ -1,0 +1,27 @@
+name: landed
+description: A picture for your GitHub profile showing the projects your code landed in
+inputs:
+  user:
+    description: GitHub username
+    default: ${{ github.repository_owner }}
+  token:
+    description: Token used to read public pull requests
+    default: ${{ github.token }}
+  limit:
+    description: How many projects to draw
+    default: '6'
+  min-stars:
+    description: Leave out projects with fewer stars than this
+    default: '100'
+  exclude:
+    description: Owners or owner/name projects to leave out, separated by commas
+    default: firstcontributions/first-contributions
+  dir:
+    description: Folder to write the pictures to
+    default: '.'
+runs:
+  using: node24
+  main: index.js
+branding:
+  icon: git-merge
+  color: purple
