@@ -1,0 +1,10 @@
+{
+  "name": "landed",
+  "version": "0.1.0",
+  "description": "A picture for your GitHub profile showing the projects your code landed in",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" }
+}
