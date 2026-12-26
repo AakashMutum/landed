@@ -13,9 +13,9 @@ Example made from [@HeartSaVioR](https://github.com/HeartSaVioR)'s public pull r
 
 PyTorch, curl and Apache Spark don't use GitHub's merge button. They push your commit themselves, and GitHub marks your pull request as closed, the same as one that was turned down. Cards that only ask GitHub for merged pull requests leave all of that work out.
 
-For the account above, 467 of 1038 pull requests that landed are marked closed.
+For the account above, 470 of 1041 pull requests that landed are marked closed.
 
-landed finds them by looking at the commit that closed the pull request. It counts only if that commit is in the same project and you are its author.
+landed finds them by looking at the commit that closed the pull request, or that names it as its source the way Node.js does. It counts only if that commit is in the same project and you are its author.
 
 ## Set it up
 
@@ -66,6 +66,7 @@ Run it once from the Actions tab, then put this in your README:
 - your own repositories
 - private repositories
 - commits that carry your work under someone else's name
+- pull requests pushed only to a release branch, because GitHub does not record which commit closed them
 
 Commits made with an email that is not on your GitHub account can't be matched to you either.
 
