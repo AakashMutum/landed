@@ -8,18 +8,18 @@ const COMMIT = `
   authors(first: 10) { nodes { user { login } } }
   associatedPullRequests(first: 5) { nodes { number merged repository { nameWithOwner } } }`;
 
-const MERGED = `query ($login: String!, $after: String) {
+const MERGED = `query ($login: String!, $after: String, $size: Int!) {
   user(login: $login) {
-    pullRequests(first: 100, after: $after, states: MERGED) {
+    pullRequests(first: $size, after: $after, states: MERGED) {
       pageInfo { hasNextPage endCursor }
       nodes { ${PULL} }
     }
   }
 }`;
 
-const CLOSED = `query ($login: String!, $after: String) {
+const CLOSED = `query ($login: String!, $after: String, $size: Int!) {
   user(login: $login) {
-    pullRequests(first: 25, after: $after, states: CLOSED) {
+    pullRequests(first: $size, after: $after, states: CLOSED) {
       pageInfo { hasNextPage endCursor }
       nodes {
         ${PULL}
@@ -36,37 +36,49 @@ const CLOSED = `query ($login: String!, $after: String) {
 }`;
 
 async function ask(query, variables, token) {
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch('https://api.github.com/graphql', {
-      method: 'POST',
-      headers: { authorization: `bearer ${token}`, 'user-agent': 'landed' },
-      body: JSON.stringify({ query, variables }),
-    });
-    // GitHub answers 502 or 504 when a page of pull requests takes it too long.
-    if (res.status >= 500 && attempt < 4) {
-      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+  const res = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: { authorization: `bearer ${token}`, 'user-agent': 'landed' },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (!res.ok) {
+    const error = new Error(`GitHub answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (res.status >= 500) error.timeout = true;
+    throw error;
+  }
+  const { data, errors } = await res.json();
+  if (errors) throw new Error(`GitHub said: ${errors[0].message}`);
+  return data;
+}
+
+async function all(query, login, token, size) {
+  const pulls = [];
+  let after = null;
+  let waited = false;
+  for (;;) {
+    let page;
+    try {
+      page = (await ask(query, { login, after, size }, token)).user.pullRequests;
+    } catch (error) {
+      // GitHub answers 502 or 504 when a page of pull requests takes it too long.
+      if (!error.timeout || (size === 1 && waited)) throw error;
+      if (size > 1) {
+        size = Math.ceil(size / 2);
+      } else {
+        waited = true;
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
       continue;
     }
-    if (!res.ok) throw new Error(`GitHub answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const { data, errors } = await res.json();
-    if (errors) throw new Error(`GitHub said: ${errors[0].message}`);
-    return data;
+    waited = false;
+    pulls.push(...page.nodes);
+    if (!page.pageInfo.hasNextPage) return pulls;
+    after = page.pageInfo.endCursor;
   }
 }
 
-async function all(query, login, token) {
-  const pulls = [];
-  let after = null;
-  do {
-    const { user } = await ask(query, { login, after }, token);
-    pulls.push(...user.pullRequests.nodes);
-    after = user.pullRequests.pageInfo.hasNextPage ? user.pullRequests.pageInfo.endCursor : null;
-  } while (after);
-  return pulls;
-}
-
 export async function fetchPulls(login, token) {
-  return [...(await all(MERGED, login, token)), ...(await all(CLOSED, login, token))];
+  return [...(await all(MERGED, login, token, 100)), ...(await all(CLOSED, login, token, 10))];
 }
 
 // GitHub blocks pictures loaded from inside an SVG, so avatars are built in.
